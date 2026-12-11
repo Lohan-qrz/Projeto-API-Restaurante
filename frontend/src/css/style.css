@@ -1,0 +1,27 @@
+body {
+  background: #f5f6fa;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+.sidebar {
+  min-height: 100vh;
+  background: #212529;
+  color: white;
+  padding: 20px;
+}
+
+.sidebar a {
+  display: block;
+  color: #adb5bd;
+  padding: 10px;
+  text-decoration: none;
+}
+
+.sidebar a:hover {
+  color: white;
+  background: #343a40;
+  border-radius: 8px;
+}
