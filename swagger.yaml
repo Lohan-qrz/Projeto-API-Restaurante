@@ -8,6 +8,7 @@
     },
   'servers':
     [{ 'url': 'http://localhost:3000', 'description': 'Servidor local' }],
+  'security': [{ 'bearerAuth': [] }],
   'tags':
     [
       { 'name': 'Status' },
@@ -26,10 +27,58 @@
     ],
   'paths':
     {
+      '/auth/login':
+        {
+          'post':
+            {
+              'tags': ['Usuarios'],
+              'summary': 'Autentica usuario e retorna token JWT',
+              'security': [],
+              'requestBody':
+                {
+                  'required': true,
+                  'content':
+                    {
+                      'application/json':
+                        { 'schema': { '$ref': '#/components/schemas/LoginRequest' } },
+                    },
+                },
+              'responses':
+                {
+                  '200': { 'description': 'Login realizado e token emitido' },
+                  '401': { 'description': 'Credenciais invalidas' },
+                },
+            },
+        },
+      '/auth/me':
+        {
+          'get':
+            {
+              'tags': ['Usuarios'],
+              'summary': 'Retorna o usuario autenticado',
+              'responses': { '200': { 'description': 'Usuario autenticado' }, '401': { 'description': 'Token ausente ou invalido' } },
+            },
+        },
+      '/auth/register':
+        {
+          'post':
+            {
+              'tags': ['Usuarios'],
+              'summary': 'Cadastra usuario (ADMIN)',
+              'requestBody':
+                {
+                  'required': true,
+                  'content':
+                    { 'application/json': { 'schema': { '$ref': '#/components/schemas/UsuarioRequest' } } },
+                },
+              'responses': { '201': { 'description': 'Usuario criado' }, '401': { 'description': 'Token invalido' }, '403': { 'description': 'Papel sem permissao' } },
+            },
+        },
       '/':
         {
           'get':
             {
+              'security': [],
               'tags': ['Status'],
               'summary': 'Retorna mensagem de status da API',
               'responses':
@@ -673,6 +722,36 @@
                         },
                     },
                 },
+            },
+        },
+      '/comandas/{id}/resumo':
+        {
+          'get':
+            {
+              'tags': ['Comandas'],
+              'summary': 'Retorna todos os itens pedidos, enviados e pendentes, e o pedido agregado',
+              'parameters': [{ 'name': 'id', 'in': 'path', 'required': true, 'schema': { 'type': 'integer' } }],
+              'responses': { '200': { 'description': 'Resumo da comanda' }, '404': { 'description': 'Comanda nao encontrada' } },
+            },
+        },
+      '/comandas/{id}/enviar-cozinha':
+        {
+          'post':
+            {
+              'tags': ['Comandas'],
+              'summary': 'Envia itens pendentes ao mesmo pedido da comanda (ADMIN, GERENTE, GARCOM)',
+              'parameters': [{ 'name': 'id', 'in': 'path', 'required': true, 'schema': { 'type': 'integer' } }],
+              'responses': { '201': { 'description': 'Pedido criado ou atualizado atomicamente' }, '403': { 'description': 'Papel sem permissao' }, '409': { 'description': 'Comanda fechada ou pedido encerrado' }, '422': { 'description': 'Comanda sem itens pendentes' } },
+            },
+        },
+      '/comandas/{id}/fechar':
+        {
+          'post':
+            {
+              'tags': ['Comandas'],
+              'summary': 'Fecha comanda e libera mesa (ADMIN, GERENTE, GARCOM)',
+              'parameters': [{ 'name': 'id', 'in': 'path', 'required': true, 'schema': { 'type': 'integer' } }],
+              'responses': { '200': { 'description': 'Comanda fechada' }, '403': { 'description': 'Papel sem permissao' }, '404': { 'description': 'Comanda nao encontrada' }, '409': { 'description': 'Comanda ja encerrada' } },
             },
         },
       '/comandas/{id}/itens':
@@ -1640,7 +1719,8 @@
           'patch':
             {
               'tags': ['Pedidos'],
-              'summary': 'Atualiza parcialmente um registro de pedidos',
+              'summary': 'Atualiza parcialmente ou cancela um pedido',
+              'description': 'Garcom, gerente ou administrador podem cancelar pedidos nao pagos enviando status CANCELADO. Pedidos pagos ou ja cancelados nao podem ser cancelados novamente.',
               'parameters':
                 [
                   {
@@ -1686,6 +1766,19 @@
                               'schema':
                                 { '$ref': '#/components/schemas/Error' },
                               'example': { 'message': 'Nao encontrado' },
+                            },
+                        },
+                    },
+                  '409':
+                    {
+                      'description': 'O pedido ja foi pago ou cancelado',
+                      'content':
+                        {
+                          'application/json':
+                            {
+                              'schema':
+                                { '$ref': '#/components/schemas/Error' },
+                              'example': { 'message': 'Pedido ja encerrado' },
                             },
                         },
                     },
@@ -2559,8 +2652,18 @@
     },
   'components':
     {
+      'securitySchemes':
+        {
+          'bearerAuth': { 'type': 'http', 'scheme': 'bearer', 'bearerFormat': 'JWT' },
+        },
       'schemas':
         {
+          'LoginRequest':
+            {
+              'type': 'object',
+              'required': ['email', 'senha'],
+              'properties': { 'email': { 'type': 'string', 'format': 'email' }, 'senha': { 'type': 'string' } },
+            },
           'StatusResponse':
             {
               'type': 'object',
@@ -2727,7 +2830,19 @@
                 {
                   'id': { 'type': 'integer', 'example': 1 },
                   'tipo': { 'type': 'string', 'example': 'BALCAO' },
-                  'status': { 'type': 'string', 'example': 'AGUARDANDO' },
+                  'status':
+                    {
+                      'type': 'string',
+                      'enum':
+                        [
+                          'AGUARDANDO',
+                          'PREPARANDO',
+                          'ENTREGUE',
+                          'PAGO',
+                          'CANCELADO',
+                        ],
+                      'example': 'AGUARDANDO',
+                    },
                   'cliente_id': { 'type': 'integer', 'example': 1 },
                   'usuario_id': { 'type': 'integer', 'example': 2 },
                   'total':
@@ -2757,7 +2872,19 @@
               'properties':
                 {
                   'tipo': { 'type': 'string', 'example': 'BALCAO' },
-                  'status': { 'type': 'string', 'example': 'AGUARDANDO' },
+                  'status':
+                    {
+                      'type': 'string',
+                      'enum':
+                        [
+                          'AGUARDANDO',
+                          'PREPARANDO',
+                          'ENTREGUE',
+                          'PAGO',
+                          'CANCELADO',
+                        ],
+                      'example': 'AGUARDANDO',
+                    },
                   'cliente_id': { 'type': 'integer', 'example': 1 },
                   'usuario_id': { 'type': 'integer', 'example': 2 },
                   'total':
