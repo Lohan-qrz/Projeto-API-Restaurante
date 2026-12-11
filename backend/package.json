@@ -1,0 +1,28 @@
+{
+  "name": "restaurante-api-mock",
+  "type": "module",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.2",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.3",
+    "sequelize": "^6.37.7",
+    "sqlite3": "^5.1.7"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:sync": "node src/database/sync.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:bdd": "node -e \"require('node:fs').mkdirSync('evidencias', { recursive: true })\" && cucumber-js --format progress --format json:evidencias/cucumber-report.json"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^12.9.0",
+    "eslint": "^10.5.0",
+    "globals": "^17.7.0",
+    "prettier": "^3.8.4"
+  }
+}
